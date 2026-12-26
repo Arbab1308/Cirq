@@ -121,7 +121,18 @@ def _is_single_qubit_gate_moment(moment: Moment) -> bool:
 
 
 def _is_clifford_op(op: ops.Operation) -> bool:
-    return has_unitary(op) and has_stabilizer_effect(op) and not control_keys(op)
+    """Whether Pauli gates can be pulled through `op`.
+
+    Some operations have a stabilizer effect but cannot be turned into a `CliffordGate`, such as a
+    `CircuitOperation` or a two-qubit `MatrixGate`. These are treated like non-Clifford operations.
+    """
+    if op.gate is None or not has_unitary(op) or control_keys(op) or not has_stabilizer_effect(op):
+        return False
+    try:
+        ops.CliffordGate.from_op_list([op], op.qubits)
+    except TypeError:
+        return False
+    return True
 
 
 def _calc_busy_moment_range_of_each_qubit(circuit: FrozenCircuit) -> dict[ops.Qid, list[int]]:

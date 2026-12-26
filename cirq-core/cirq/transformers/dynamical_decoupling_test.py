@@ -886,3 +886,17 @@ def test_context_logger():
 
     mock_logger.log.assert_called_once()
     assert "Preprocessed input circuit grid repr:" in mock_logger.log.call_args[0][0]
+
+
+@pytest.mark.parametrize(
+    'op',
+    [
+        cirq.CircuitOperation(cirq.FrozenCircuit(cirq.X(cirq.LineQubit(0)))),
+        cirq.MatrixGate(cirq.unitary(cirq.ISWAP)).on(*cirq.LineQubit.range(2)),
+    ],
+    ids=['circuit_operation', 'two_qubit_matrix_gate'],
+)
+def test_stabilizer_ops_without_clifford_gate_form(op) -> None:
+    circuit = cirq.Circuit(cirq.H.on_each(*op.qubits), op, cirq.H.on_each(*op.qubits))
+    result = cirq.add_dynamical_decoupling(circuit, single_qubit_gate_moments_only=False)
+    assert cirq.equal_up_to_global_phase(cirq.unitary(result), cirq.unitary(circuit))
